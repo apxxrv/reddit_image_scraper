@@ -5,20 +5,13 @@ import cv2
 import numpy as np
 from dotenv import load_dotenv
 
-# Load environment variables for Reddit API credentials
-load_dotenv()
-client_id = os.getenv("XXXXXXX")
-client_secret = os.getenv("XXXXXXX")
-user_agent = os.getenv("reddit_image_scraper by username")
-username = os.getenv("XXXXXXX")
-password = os.getenv("XXXXXXX")
-
-# Initialize PRAW with credentials
-reddit = praw.Reddit(client_id=client_id,
-                     client_secret=client_secret,
-                     user_agent=user_agent,
-                     username=username,
-                     password=password)
+def reddit_client():
+    load_dotenv()
+    keys = ("CLIENT_ID", "CLIENT_SECRET", "USER_AGENT")
+    missing = [key for key in keys if not os.getenv(key)]
+    if missing:
+        raise SystemExit("Set these values in .env: " + ", ".join(missing))
+    return praw.Reddit(**{key.lower(): os.environ[key] for key in keys})
 
 POST_SEARCH_AMOUNT = 5  # Number of posts to search
 
@@ -30,17 +23,21 @@ def create_folder(directory):
 # Directories for saving and ignoring images
 image_dir = "images"
 ignore_dir = "ignore_images"
-create_folder(image_dir)
-create_folder(ignore_dir)
 
 # Function to download and save image
 def download_image(url, filepath):
-    response = requests.get(url, stream=True)
-    if response.status_code == 200:
-        with open(filepath, 'wb') as file:
-            file.write(response.content)
-    else:
+    try:
+        response = requests.get(url, timeout=15)
+        response.raise_for_status()
+        content = response.content
+    except requests.RequestException:
         print(f"Failed to download image from {url}")
+        return False
+    if not content or cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_COLOR) is None:
+        return False
+    with open(filepath, 'wb') as file:
+        file.write(content)
+    return True
 
 # Function to check if image should be ignored
 def should_ignore_image(image_path, ignore_dir):
@@ -53,8 +50,11 @@ def should_ignore_image(image_path, ignore_dir):
 
 # Main function to scrape images
 def scrape_subreddits():
+    reddit = reddit_client()
+    create_folder(image_dir)
+    create_folder(ignore_dir)
     with open("sub_list.csv", "r") as file:
-        subreddits = file.read().splitlines()
+        subreddits = [line.strip() for line in file if line.strip()]
 
     for subreddit_name in subreddits:
         subreddit = reddit.subreddit(subreddit_name)
@@ -64,10 +64,9 @@ def scrape_subreddits():
             if submission.url.endswith(('.jpg', '.jpeg', '.png')):
                 image_path = os.path.join(image_dir, f"{submission.id}.jpg")
                 if not os.path.exists(image_path):
-                    download_image(submission.url, image_path)
-
-                    if should_ignore_image(image_path, ignore_dir):
+                    if download_image(submission.url, image_path) and should_ignore_image(image_path, ignore_dir):
                         print(f"Ignoring and deleting downloaded image: {image_path}")
                         os.remove(image_path)
 
-scrape_subreddits()
+if __name__ == '__main__':
+    scrape_subreddits()

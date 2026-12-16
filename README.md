@@ -3,7 +3,7 @@
 ## Overview 📜
 This project is a Python script that scrapes images from specified subreddits using Reddit's API. Perfect for gathering inspiration or exploring different topics through images!
 
-## Setupfor it  ⚙️
+## Setup ⚙️
 
 1. **Install Python and Pip 🐍**.
    - Make sure you have Python installed on your machine. You can download it from [Python's official website](https://www.python.org/downloads/).
@@ -13,14 +13,14 @@ This project is a Python script that scrapes images from specified subreddits us
    - Run the following command in your terminal to clone the repository:
    
      ```bash
-     git clone https://github.com/yourusername/reddit-image-scraper.git
+     git clone https://github.com/apxxrv/reddit_image_scraper.git
      ```
 
 3. **Navigate to the project directory 📂** and install dependencies:
    - After cloning, navigate to the project folder:
    
      ```bash
-     cd reddit-image-scraper
+     cd reddit_image_scraper
      ```
 
    - Then install the required packages by running:
@@ -53,4 +53,5 @@ This project is a Python script that scrapes images from specified subreddits us
 2. **Run the script by entering:**
 
    ```bash
-   python scraper.py
+   python SubDownloadList.py
+   ```
